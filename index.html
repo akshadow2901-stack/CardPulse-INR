@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="CardPulse INR — card, spend, and bill advisor">
+  <title>CardPulse INR</title>
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <style>
+    :root {
+      --bg:#090b14; --surface:#111521; --surface2:#171c2b; --line:#262d40;
+      --text:#f7f8ff; --muted:#9da6bd; --primary:#7774ff; --cyan:#42d9ff;
+      --green:#35d399; --amber:#ffc857; --red:#ff6577; --nav-h:76px;
+    }
+    * { box-sizing:border-box; }
+    html, body { height:100%; margin:0; background:var(--bg); color:var(--text); }
+    body { min-height:100dvh; font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+    button,input,select,textarea { font:inherit; }
+    button { cursor:pointer; }
+    .app { height:100dvh; display:grid; grid-template-rows:auto 1fr var(--nav-h); padding-top:env(safe-area-inset-top); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 8px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand-mark { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:linear-gradient(135deg,var(--primary),#2ec5ff); box-shadow:0 8px 24px #4f46e544; }
+    .brand h1 { margin:0; font-size:18px; letter-spacing:.2px; }
+    .brand p { margin:2px 0 0; color:var(--muted); font-size:11px; }
+    .icon-btn { width:42px;height:42px;border:1px solid var(--line);border-radius:14px;color:var(--text);background:var(--surface); }
+    main { overflow:auto; overscroll-behavior:contain; padding:8px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .view { display:none; }
+    .view.active { display:block; }
+    .hero { border:1px solid #353c66; border-radius:22px; padding:18px; background:linear-gradient(145deg,#171a35,#101427 70%); margin-bottom:12px; position:relative; overflow:hidden; }
+    .hero:after { content:""; position:absolute; width:150px;height:150px;right:-70px;top:-90px;border-radius:50%;background:#7774ff20;filter:blur(4px); }
+    .eyebrow { color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase; }
+    .hero h2 { margin:8px 0 5px;font-size:24px; }
+    .hero p { margin:0;color:var(--muted);line-height:1.45;font-size:13px; }
+    .card-grid { display:grid; gap:10px; }
+    .card { border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:14px; }
+    .card-top { display:flex;justify-content:space-between;align-items:start;gap:10px; }
+    .card-name { font-weight:750;font-size:14px; }
+    .card-meta { color:var(--muted);font-size:12px;margin-top:4px;line-height:1.45; }
+    .badge { border-radius:999px;padding:5px 8px;font-size:10px;font-weight:800;white-space:nowrap; }
+    .badge.good { background:#35d39918;color:var(--green); }
+    .badge.warn { background:#ffc85718;color:var(--amber); }
+    .progress { height:7px;border-radius:99px;background:#242938;overflow:hidden;margin-top:12px; }
+    .progress > i { display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--primary),var(--cyan)); }
+    .section-title { display:flex;align-items:center;justify-content:space-between;margin:16px 2px 9px; }
+    .section-title h3 { margin:0;font-size:14px; }
+    .section-title span { color:var(--muted);font-size:11px; }
+    .stack { display:grid;gap:8px; }
+    .list-row { display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:11px 2px; }
+    .list-row:last-child { border-bottom:0; }
+    .list-left { display:flex;align-items:center;gap:10px; }
+    .dot { width:9px;height:9px;border-radius:50%;background:var(--primary);box-shadow:0 0 12px #7774ff88; }
+    .list-name { font-size:13px;font-weight:700; }
+    .list-sub { color:var(--muted);font-size:11px;margin-top:3px; }
+    .amount { font-size:13px;font-weight:800;white-space:nowrap; }
+    .add-fab { position:absolute;right:20px;bottom:calc(var(--nav-h) + 18px + env(safe-area-inset-bottom));width:52px;height:52px;border:0;border-radius:18px;background:linear-gradient(135deg,var(--primary),#2d7cff);color:white;font-size:28px;box-shadow:0 12px 30px #4f46e566;z-index:5; }
+    nav { display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:#0d101bd9;backdrop-filter:blur(18px);padding:7px 10px env(safe-area-inset-bottom); }
+    nav button { border:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10px; }
+    nav button .nav-icon { font-size:19px;line-height:1; }
+    nav button.active { color:var(--text); }
+    nav button.active .nav-icon { color:var(--cyan);text-shadow:0 0 16px #42d9ff66; }
+    .filter-row { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px; }
+    select,input,textarea { width:100%;border:1px solid var(--line);border-radius:12px;background:#0d1019;color:var(--text);padding:11px 12px;outline:none; }
+    input:focus,select:focus,textarea:focus { border-color:var(--primary); }
+    .field { margin-bottom:10px; }
+    .field label { display:block;margin:0 0 6px;color:var(--muted);font-size:11px;font-weight:700; }
+    .primary { width:100%;border:0;border-radius:13px;background:linear-gradient(135deg,var(--primary),#625cf1);color:white;padding:12px;font-weight:800; }
+    .ghost { border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);padding:10px 12px; }
+    .danger { color:var(--red); }
+    .modal { position:fixed;inset:0;background:#05070dc9;z-index:20;display:none;align-items:flex-end; }
+    .modal.open { display:flex; }
+    .sheet { width:100%;max-height:88dvh;overflow:auto;border-radius:24px 24px 0 0;border-top:1px solid var(--line);background:var(--surface);padding:16px 16px calc(18px + env(safe-area-inset-bottom)); }
+    .sheet-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:14px; }
+    .sheet-head h3 { margin:0; }
+    .close { border:0;background:transparent;color:var(--muted);font-size:22px; }
+    .seg { display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px; }
+    .seg button { border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--muted);padding:9px; }
+    .seg button.active { border-color:var(--primary);color:var(--text);background:#7774ff18; }
+    .alert-row { display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:8px;background:var(--surface); }
+    .alert-row.paid { opacity:.55; }
+    .paid-btn { border:0;border-radius:10px;background:#35d39918;color:var(--green);padding:9px;font-weight:800;font-size:11px; }
+    .chips { display:flex;flex-wrap:wrap;gap:6px;margin-top:8px; }
+    .chip { border:1px solid var(--line);border-radius:999px;padding:6px 8px;font-size:10px;color:var(--muted); }
+    .tax-note { color:var(--muted);font-size:11px;line-height:1.5;margin:9px 2px 0; }
+    .two-col { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+    .empty { color:var(--muted);text-align:center;padding:30px 10px;font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">CP</div>
+        <div><h1>CardPulse</h1><p id="todayLabel">INR · local mode</p></div>
+      </div>
+      <button class="icon-btn" id="prefsOpen" aria-label="Preferences">⚙</button>
+    </header>
+    <main>
+      <section class="view active" id="advisorView">
+        <div class="hero">
+          <span class="eyebrow">Advisor · priority stack</span>
+          <h2 id="advisorTitle">Use HDFC Regalia Gold</h2>
+          <p id="advisorBody">Lowest lounge threshold now: ₹60,000 settled spend. Keep lounge spend on this card first.</p>
+        </div>
+        <div class="section-title"><h3>Your cards</h3><span id="quarterLabel"></span></div>
+        <div class="card-grid" id="cardGrid"></div>
+        <div class="section-title"><h3>Controls</h3><span>Keep spend predictable</span></div>
+        <div class="card stack">
+          <div class="list-row"><div><div class="list-name">DCC / international</div><div class="list-sub">Always decline; pay local currency</div></div><span class="badge good">Protected</span></div>
+          <div class="list-row"><div><div class="list-name">EMI</div><div class="list-sub">Excluded from lounge spend math</div></div><span class="badge warn">Exclude</span></div>
+          <div class="list-row"><div><div class="list-name">Utility guard</div><div class="list-sub">Surcharge watch at ₹50,000/month</div></div><span class="badge warn">Capped</span></div>
+        </div>
+        <p class="tax-note">Petrol surcharge: HDFC ₹5,000 slab · ICICI ₹4,000 · IndusInd ₹4,000. Unwaived surcharge may include GST, approximately ₹5.58 on a ₹3,100 transaction.</p>
+      </section>
+
+      <section class="view" id="trackerView">
+        <div class="filter-row">
+          <select id="monthFilter" aria-label="Month"></select>
+          <select id="categoryFilter" aria-label="Category"><option value="">All categories</option></select>
+        </div>
+        <div class="section-title"><h3>Monthly spend</h3><span id="trackerTotal">₹0</span></div>
+        <div class="card" id="categorySummary"></div>
+        <div class="section-title"><h3>Transactions</h3><span id="transactionCount">0 entries</span></div>
+        <div class="card" id="transactionList"></div>
+        <div class="section-title"><h3>Category guide</h3><span>8 categories</span></div>
+        <div class="card" id="categoryGuide"></div>
+        <button class="add-fab" id="expenseOpen" aria-label="Add expense">+</button>
+      </section>
+
+      <section class="view" id="alertsView">
+        <div class="section-title"><h3>Upcoming · D-7</h3><span id="alertCount">0 active</span></div>
+        <div id="alertList"></div>
+        <div class="section-title"><h3>Paid archive</h3><span id="archiveCount">0 paid</span></div>
+        <div id="paidArchive"></div>
+      </section>
+    </main>
+    <nav>
+      <button class="active" data-view="advisorView"><span class="nav-icon">◆</span><span>Advisor</span></button>
+      <button data-view="trackerView"><span class="nav-icon">▦</span><span>Tracker</span></button>
+      <button data-view="alertsView"><span class="nav-icon">◉</span><span>Alerts</span></button>
+    </nav>
+  </div>
+
+  <div class="modal" id="expenseModal">
+    <div class="sheet">
+      <div class="sheet-head"><h3>Add expense</h3><button class="close" data-close="expenseModal">×</button></div>
+      <form id="expenseForm">
+        <div class="field"><label>Merchant / description</label><input id="expenseName" required placeholder="e.g. Tata Power"></div>
+        <div class="two-col">
+          <div class="field"><label>Amount (₹)</label><input id="expenseAmount" type="number" min="0.01" step="0.01" required></div>
+          <div class="field"><label>Date</label><input id="expenseDate" type="date" required></div>
+          <div class="field"><label>Settlement date</label><input id="settlementDate" type="date" required></div>
+        </div>
+        <div class="two-col">
+          <div class="field"><label>Category</label><select id="expenseCategory"></select></div>
+          <div class="field"><label>Card</label><select id="expenseCard"></select></div>
+        </div>
+        <div class="field"><label>Spend type</label><select id="expenseType"><option value="normal">Normal</option><option value="emi">EMI</option><option value="international">International</option><option value="dcc">DCC</option><option value="petrol">Petrol</option><option value="utility">Utility</option></select></div>
+        <p id="transactionRule" class="tax-note"></p>
+        <button class="primary" type="submit">Save expense</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="prefsModal">
+    <div class="sheet">
+      <div class="sheet-head"><h3>Preferences</h3><button class="close" data-close="prefsModal">×</button></div>
+      <div class="field"><label>Monthly expense cap (₹)</label><input id="expenseCap" type="number" min="0" step="100"></div>
+      <details class="card" style="margin-bottom:10px">
+        <summary class="list-name">Per-category monthly caps</summary>
+        <div id="categoryCapFields"></div>
+      </details>
+      <div class="field"><label>Frozen lounge target / quarter</label><select id="loungeTarget" disabled><option value="3">3 lounge visits</option></select></div>
+      <div class="field"><label>Quarter-end settlement lag warning (days)</label><input id="settlementLag" type="number" min="0" max="31" value="7"></div>
+      <button class="primary" id="savePrefs">Save preferences</button>
+      <div class="section-title"><h3>Data</h3></div>
+      <div class="two-col">
+        <button class="ghost" id="exportData">Export JSON</button>
+        <button class="ghost" id="importData">Import JSON</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <div class="section-title"><h3>OxygenOS alerts</h3></div>
+      <p class="tax-note">For timely reminders: Settings → Apps → CardPulse → Notifications → Allow. Add CardPulse to Battery optimization: “Unrestricted” and enable Alarm & reminders if available. This app shows its D-7 reminders while open; browser notifications do not guarantee delivery after background restrictions.</p>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "cardpulse-inr-v1";
+    const categories = [
+      ["TRAVEL","Petrol (~₹3,100/wk), Fast Tag, CAB (Uber, Ola, Rapido, Cityflo, Metro)"],
+      ["BILLS & UTILITIES","Electricity & Gas (Tata Power ₹3,000 due 30th / fallback 13th; MGL pending on 9th), Telecom & Internet (Jio Mobile ₹350 and Vodafone ₹532 on 1st; Jio Fiber ₹1,200 and Airtel ₹300 on 6th), Subscriptions (Prime ~₹125/mo equiv due 28th; Netflix ₹199 on 8th; YouTube ~₹124/mo equiv Sep 6; ET Prime paid through Feb 2031, no D-7; Office ₹689/mo, Mint Light ₹125/mo, The Capital Market, Jio Hotstar)"],
+      ["ESSENTIALS & HEALTH","Grocery & Quick Commerce (Supermarket, Blinkit, Zepto, Instamart), Pharmacy (Medicine & Tests)"],
+      ["SHOPPING","Apparel & Lifestyle (Souled Store, Nobero, Myntra, Nykaaman, Decathlon), General (Amazon, Flipkart), Offline Retail (Malls, Local Shops)"],
+      ["DINING","Food Delivery (Swiggy, Zomato, Eatsure), Restaurant & Cafes (Dine in, coffee shops)"],
+      ["ENTERTAINMENT","Theatre"],
+      ["CAR","Maintenance (~₹15,000 Jan), Insurance (~₹11,000; pay ~Jun 6, cover Jun 30–Jun 29)"],
+      ["SELF INSURANCE","Life (Tata AIA ₹7,965 Sep 11), Health (Niva Bupa ₹13,881 Jul 25). Aditya Birla and PMJJBY are always excluded."]
+    ];
+    const cards = [
+      {id:"hdfc",name:"HDFC Regalia Gold",bill:"17th",statement:"Nov 18–Dec 17",due:"Jan 6",fee:2950,waiver:400000,loungeGate:60000,visits:3,quarter:"Calendar quarter",surcharge:5000,color:"#7774ff"},
+      {id:"icici",name:"ICICI Adani One Platinum",bill:"11th",statement:"Dec 11",due:"Dec 29",fee:885,waiver:300000,loungeGate:75000,visits:2,quarter:"Dec 26–Mar 25",surcharge:4000,color:"#42d9ff"},
+      {id:"indus",name:"IndusInd Tiger",bill:"12th / 13th",statement:"Dec 13",due:"Jan 2",fee:0,waiver:0,loungeGate:0,quarter:"Calendar quarter",surcharge:4000,color:"#35d399"}
+    ];
+    const defaultAlerts = [
+      {id:"hdfc-due",name:"HDFC Regalia Gold bill",amount:null,category:"BILLS & UTILITIES",day:6,month:"monthly",card:"hdfc"},
+      {id:"icici-due",name:"ICICI Adani One bill",amount:null,category:"BILLS & UTILITIES",day:29,month:"monthly",card:"icici"},
+      {id:"indus-due",name:"IndusInd Tiger bill",amount:null,category:"BILLS & UTILITIES",day:2,month:"monthly",card:"indus"},
+      {id:"tata-power",name:"Tata Power Electricity",amount:3000,category:"BILLS & UTILITIES",day:30,month:"monthly",card:"hdfc"},
+      {id:"mgl",name:"MGL Gas",amount:null,category:"BILLS & UTILITIES",day:9,month:"monthly",card:"hdfc"},
+      {id:"jio-mobile",name:"Jio Mobile",amount:350,category:"BILLS & UTILITIES",day:1,month:"monthly",card:"icici"},
+      {id:"vodafone",name:"Vodafone",amount:532,category:"BILLS & UTILITIES",day:1,month:"monthly",card:"icici"},
+      {id:"jio-fiber",name:"Jio Fiber",amount:1200,category:"BILLS & UTILITIES",day:6,month:"monthly",card:"hdfc"},
+      {id:"airtel",name:"Airtel",amount:300,category:"BILLS & UTILITIES",day:6,month:"monthly",card:"hdfc"},
+      {id:"netflix",name:"Netflix",amount:199,category:"BILLS & UTILITIES",day:8,month:"monthly",card:"icici"},
+      {id:"office",name:"Office",amount:689,category:"BILLS & UTILITIES",day:null,month:"monthly",card:"hdfc"},
+      {id:"mint",name:"Mint Light",amount:125,category:"BILLS & UTILITIES",day:null,month:"monthly",card:"hdfc"},
+      {id:"prime",name:"Prime",amount:125,category:"BILLS & UTILITIES",day:28,month:"12",card:"icici"},
+      {id:"youtube",name:"YouTube",amount:124,category:"BILLS & UTILITIES",day:6,month:"09",card:"hdfc"},
+      {id:"et-prime",name:"ET Prime",amount:null,category:"BILLS & UTILITIES",day:null,month:"paid-through-2031",card:"hdfc"},
+      {id:"jio-hotstar",name:"Jio Hotstar",amount:null,category:"BILLS & UTILITIES",day:null,month:"monthly",card:"hdfc"},
+      {id:"tata-aia",name:"Tata AIA Life",amount:7965,category:"SELF INSURANCE",day:11,month:"09",card:"hdfc"},
+      {id:"niva-bupa",name:"Niva Bupa Health",amount:13881,category:"SELF INSURANCE",day:25,month:"07",card:"hdfc"},
+      {id:"car-maintenance",name:"Car maintenance",amount:15000,category:"CAR",day:null,month:"01",card:"hdfc"},
+      {id:"car-insurance",name:"Car insurance",amount:11000,category:"CAR",day:6,month:"06",card:"hdfc"}
+    ];
+    let state = loadState();
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const defaults = createDefault();
+          return {...defaults,...parsed,prefs:{...defaults.prefs,...parsed.prefs,categoryCaps:{...defaults.prefs.categoryCaps,...parsed.prefs?.categoryCaps}}};
+        } catch (error) {
+          console.error("CardPulse data could not be loaded; using empty defaults.", error);
+        }
+      }
+      return createDefault();
+    }
+    function createDefault() {
+      return {expenses:[],paid:[],prefs:{expenseCap:50000,categoryCaps:{},loungeTarget:3,settlementLag:7}};
+    }
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+    function money(n) { return "₹" + Number(n || 0).toLocaleString("en-IN",{maximumFractionDigits:2}); }
+    function monthKey(date) { return date ? date.slice(0,7) : ""; }
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+    function ymNow() { return todayKey().slice(0,7); }
+    function settleDate(quarterMonths) { return todayKey(); }
+
+    function init() {
+      document.querySelectorAll("nav button").forEach(btn => btn.addEventListener("click", () => switchView(btn)));
+      document.getElementById("todayLabel").textContent = "INR · " + new Date().toLocaleDateString("en-IN",{month:"short",day:"numeric"});
+      document.getElementById("expenseCategory").innerHTML = categories.map(c => `<option value="${c[0]}">${c[0]}</option>`).join("");
+      document.getElementById("expenseCard").innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      document.getElementById("categoryFilter").insertAdjacentHTML("beforeend", categories.map(c => `<option value="${c[0]}">${c[0]}</option>`).join(""));
+      document.getElementById("expenseDate").value = todayKey();
+      document.getElementById("settlementDate").value = todayKey();
+      document.getElementById("expenseCap").value = state.prefs.expenseCap;
+      document.getElementById("categoryCapFields").innerHTML = categories.map(([name],index) =>
+        `<div class="field" style="margin-top:10px"><label for="categoryCap${index}">${name}</label><input id="categoryCap${index}" type="number" min="0" step="100" value="${Number(state.prefs.categoryCaps?.[name]||0)}" aria-label="${name} monthly cap (0 disables)"></div>`
+      ).join("");
+      document.getElementById("loungeTarget").value = state.prefs.loungeTarget;
+      document.getElementById("settlementLag").value = state.prefs.settlementLag;
+      document.getElementById("expenseOpen").addEventListener("click", () => openModal("expenseModal"));
+      document.getElementById("prefsOpen").addEventListener("click", () => openModal("prefsModal"));
+      document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
+      document.querySelectorAll(".modal").forEach(m => m.addEventListener("click", e => { if(e.target === m) closeModal(m.id); }));
+      document.getElementById("expenseForm").addEventListener("submit", addExpense);
+      ["expenseAmount","expenseType","expenseCard"].forEach(id => document.getElementById(id).addEventListener("input", updateTransactionRule));
+      document.getElementById("expenseType").addEventListener("change", updateTransactionRule);
+      document.getElementById("expenseCard").addEventListener("change", updateTransactionRule);
+      document.getElementById("savePrefs").addEventListener("click", savePrefs);
+      document.getElementById("exportData").addEventListener("click", exportData);
+      document.getElementById("importData").addEventListener("click", () => document.getElementById("importFile").click());
+      document.getElementById("importFile").addEventListener("change", importData);
+      document.getElementById("monthFilter").addEventListener("change", renderTracker);
+      document.getElementById("categoryFilter").addEventListener("change", renderTracker);
+      renderAll();
+    }
+    function switchView(btn) {
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(btn.dataset.view).classList.add("active");
+    }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function loungeQuarterKey(date) {
+      const d = new Date(date + "T00:00:00");
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      return m >= 9 ? `${y}-Q4` : m >= 6 ? `${y}-Q3` : m >= 3 ? `${y}-Q2` : `${y}-Q1`;
+    }
+    function cardQuarterKey(cardId, date) {
+      if (cardId !== "icici") return loungeQuarterKey(date);
+      const d = new Date(date + "T00:00:00");
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      if (m === 11) return d.getDate() >= 26 ? `${y}-S1` : `${y}-S4`;
+      if (m < 2 || (m === 2 && d.getDate() < 26)) return `${y-1}-S1`;
+      if (m === 2) return `${y}-S2`;
+      if (m < 5 || (m === 5 && d.getDate() < 26)) return `${y}-S2`;
+      if (m === 5) return `${y}-S3`;
+      if (m < 8 || (m === 8 && d.getDate() < 26)) return `${y}-S3`;
+      if (m === 8) return `${y}-S4`;
+      return `${y}-S4`;
+    }
+    function excludedExpense(e) {
+      return /aditya\s+birla|pmjjby/i.test(e.name || "");
+    }
+    function loungeSpend(cardId) {
+      const q = cardQuarterKey(cardId,todayKey());
+      return state.expenses
+        .filter(e => e.card === cardId && !["emi","international","dcc"].includes(e.type) && !excludedExpense(e))
+        .filter(e => (e.settlement_date||e.date) <= todayKey())
+        .filter(e => cardQuarterKey(cardId,(e.settlement_date||e.date)) === q)
+        .reduce((sum,e) => sum + Number(e.amount),0);
+    }
+    function quarterLagAmount(cardId) {
+      return state.expenses.filter(e => e.card === cardId && !excludedExpense(e)
+        && !["emi","international","dcc"].includes(e.type) && e.date && e.settlement_date
+        && cardQuarterKey(cardId,e.date) !== cardQuarterKey(cardId,e.settlement_date)
+        && Math.abs((new Date(e.settlement_date+"T12:00:00")-new Date(e.date+"T12:00:00"))/86400000) <= Number(state.prefs.settlementLag || 7))
+        .reduce((sum,e)=>sum+Number(e.amount),0);
+    }
+    function renderAdvisor() {
+      const hdfc = loungeSpend("hdfc");
+      const icici = loungeSpend("icici");
+      const title = document.getElementById("advisorTitle");
+      const body = document.getElementById("advisorBody");
+      if (hdfc < 60000) {
+        title.textContent = "Use HDFC Regalia Gold";
+        body.textContent = `${money(60000-hdfc)} settled spend remains to reach the lowest lounge gate. Keep eligible lounge spend here first; EMI, international and DCC transactions do not count.`;
+      } else if (icici < 75000) {
+        title.textContent = "Use ICICI Adani One";
+        body.textContent = `HDFC's ₹60,000 gate is reached. ICICI needs ${money(75000-icici)} settled spend in its shifted quarter (Dec 26–Mar 25, then Mar 26–Jun 25).`;
+      } else {
+        title.textContent = "Lounge spend gates reached";
+        body.textContent = `Both spend gates are reached. Tier 2: consider HDFC's higher ₹2,950 renewal-fee cash-flow impact before ICICI's ₹885. Tier 3: if rewards tie, HDFC bills on the 17th vs ICICI on the 11th. IndusInd Tiger remains the unconditional two-visit backup.`;
+      }
+      const utilitySpend = state.expenses.filter(e => monthKey(e.date) === ymNow() && e.type === "utility" && !excludedExpense(e))
+        .reduce((sum,e)=>sum+Number(e.amount),0);
+      const guard = document.querySelector("#advisorView .stack .list-row:last-child");
+      if (guard) {
+        guard.querySelector(".list-sub").textContent = `${money(utilitySpend)} of ₹50,000 this month`;
+        const badge = guard.querySelector(".badge");
+        badge.textContent = utilitySpend >= 50000 ? "Guard reached" : "Surcharge watch";
+        badge.className = `badge ${utilitySpend >= 50000 ? "warn" : "good"}`;
+      }
+    }
+    function renderCards() {
+      const q = loungeQuarterKey(todayKey());
+      document.getElementById("quarterLabel").textContent = "HDFC · " + q + " | ICICI · Dec 26–Mar 25 | target 3/quarter";
+      document.getElementById("cardGrid").innerHTML = cards.map(card => {
+        const spend = loungeSpend(card.id);
+        const gate = card.loungeGate;
+        let pct = gate ? Math.min(100,spend/gate*100) : 100;
+        const lag = card.id === "hdfc" ? quarterLagAmount(card.id) : 0;
+        let meta = card.id === "indus"
+          ? "Lifetime Free · 2 unconditional domestic lounge visits/quarter"
+          : `${money(spend)} of ${money(gate)} settled-spend gate · ${card.visits} domestic visits/quarter`;
+        if (card.id === "icici") meta = `${money(spend)} of ${money(gate)} settled · 2 domestic visits · Dec 26–Mar 25 shifted quarter`;
+        if (lag) meta += ` · ${money(lag)} settlement crossed quarter-end`;
+        return `<article class="card">
+          <div class="card-top"><div><div class="card-name">${card.name}</div><div class="card-meta">Bill ${card.bill} · stmt ${card.statement} · due ${card.due}<br>${card.id==="indus"?"₹0 fee":money(card.fee)+" fee incl. GST · "+money(card.waiver)+" waiver"}</div></div><span class="badge ${card.id==="indus"?"good":"warn"}">${card.id==="indus"?"Free":"Waiver"}</span></div>
+          <div class="card-meta">${meta}</div><div class="progress"><i style="width:${pct}%;background:${card.id==="indus"?"linear-gradient(90deg,#35d399,#42d9ff)":pct>=100?"linear-gradient(90deg,#35d399,#42d9ff)":"linear-gradient(90deg,#7774ff,#42d9ff)"}"></i></div>
+        </article>`;
+      }).join("");
+    }
+    function renderTracker() {
+      const months = [...new Set([ymNow(),...state.expenses.map(e=>monthKey(e.date))])].sort().reverse();
+      const monthFilter = document.getElementById("monthFilter");
+      if (!monthFilter.options.length || !months.includes(monthFilter.value)) {
+        monthFilter.innerHTML = months.map(m => `<option value="${m}">${new Date(m+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"})}</option>`).join("");
+        monthFilter.value = ymNow();
+      }
+      const month = monthFilter.value;
+      const category = document.getElementById("categoryFilter").value;
+      const filtered = state.expenses.filter(e => monthKey(e.date) === month && !excludedExpense(e) && (!category || e.category === category));
+      const total = filtered.reduce((s,e)=>s+Number(e.amount),0);
+      document.getElementById("trackerTotal").textContent = money(total);
+      document.getElementById("transactionCount").textContent = `${filtered.length} ${filtered.length===1?"entry":"entries"}`;
+      const sums = {};
+      filtered.forEach(e => sums[e.category]=(sums[e.category]||0)+Number(e.amount));
+      const monthSums = {};
+      state.expenses.filter(e => monthKey(e.date) === month && !excludedExpense(e))
+        .forEach(e => monthSums[e.category]=(monthSums[e.category]||0)+Number(e.amount));
+      const max = Math.max(...Object.values(sums),1);
+      document.getElementById("categorySummary").innerHTML = Object.keys(sums).length ? Object.entries(sums).sort((a,b)=>b[1]-a[1]).map(([name,v]) =>
+        `<div class="list-row"><div class="list-name">${escapeHtml(name)}</div><div style="width:45%;display:flex;align-items:center;gap:8px"><div class="progress" style="flex:1;margin:0"><i style="width:${v/max*100}%"></i></div><span class="amount">${money(v)}</span></div></div>`
+      ).join("") : `<div class="empty">No spend recorded for this month</div>`;
+      document.getElementById("transactionList").innerHTML = filtered.length ? filtered.sort((a,b)=>b.date.localeCompare(a.date)).map(e => {
+        const card = cards.find(c=>c.id===e.card);
+        return `<div class="list-row"><div class="list-left"><span class="dot" style="background:${card?.color||"#7774ff"}"></span><div><div class="list-name">${escapeHtml(e.name)}</div><div class="list-sub">${escapeHtml(e.category)} · ${card?.name||"No card"} · ${e.type==="emi"?"EMI excluded":escapeHtml(e.type)}</div></div></div><div class="amount">${money(e.amount)}</div></div>`;
+      }).join("") : `<div class="empty">Add your first expense with +</div>`;
+      document.getElementById("categoryGuide").innerHTML = categories.map(([name,description]) =>
+        `<div class="list-row"><div><div class="list-name">${name}</div><div class="list-sub">${description}</div></div></div>`
+      ).join("");
+      const cap = Number(state.prefs.expenseCap||0);
+      const monthSpend = state.expenses.filter(e => monthKey(e.date) === month && !excludedExpense(e)).reduce((sum,e)=>sum+Number(e.amount),0);
+      const warnings = [];
+      if (cap && monthSpend >= cap*.8) warnings.push(`Monthly cap ${Math.round(monthSpend/cap*100)}%`);
+      Object.entries(state.prefs.categoryCaps||{}).forEach(([name,limit]) => {
+        const amount = monthSums[name] || 0;
+        if (Number(limit)>0 && amount >= Number(limit)*.8) warnings.push(`${escapeHtml(name)} ${Math.round(amount/Number(limit)*100)}%`);
+      });
+      document.getElementById("trackerTotal").innerHTML = `${money(total)} ${warnings.map(label=>`<span class="badge warn">${label}</span>`).join(" ")}`;
+    }
+    function addExpense(e) {
+      e.preventDefault();
+      state.expenses.push({
+        id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+        name:document.getElementById("expenseName").value.trim(),
+        amount:Number(document.getElementById("expenseAmount").value),
+        date:document.getElementById("expenseDate").value,
+        settlement_date:document.getElementById("settlementDate").value,
+        category:document.getElementById("expenseCategory").value,
+        card:document.getElementById("expenseCard").value,
+        type:document.getElementById("expenseType").value
+      });
+      e.target.reset();
+      document.getElementById("expenseDate").value=todayKey();
+      document.getElementById("settlementDate").value=todayKey();
+      closeModal("expenseModal");
+      save();
+    }
+    function updateTransactionRule() {
+      const type = document.getElementById("expenseType").value;
+      const card = cards.find(item=>item.id===document.getElementById("expenseCard").value);
+      const amount = Number(document.getElementById("expenseAmount").value || 0);
+      const note = document.getElementById("transactionRule");
+      if (type === "petrol" && card) {
+        const amountNote = amount ? `${money(amount)} ${amount < card.surcharge ? "is below" : "reaches"} the listed slab; confirm issuer terms.` : "Enter the transaction amount to check this slab.";
+        note.textContent = `Petrol surcharge waiver slab check: ${card.name} threshold ${money(card.surcharge)}. ${amountNote} Unwaived surcharge may include GST (~₹5.58 on ₹3,100).`;
+      } else if (type === "utility") {
+        note.textContent = "Utility surcharge watch: tracked utility spend approaching ₹50,000 this month may incur a surcharge.";
+      } else if (["emi","international","dcc"].includes(type)) {
+        note.textContent = "This spend type is excluded from lounge-gate calculations.";
+      } else {
+        note.textContent = "";
+      }
+    }
+    function savePrefs() {
+      state.prefs.expenseCap = Number(document.getElementById("expenseCap").value);
+      state.prefs.categoryCaps = Object.fromEntries(categories.map(([name],index) => [name,Number(document.getElementById(`categoryCap${index}`).value||0)]));
+      state.prefs.loungeTarget = 3;
+      state.prefs.settlementLag = Number(document.getElementById("settlementLag").value);
+      closeModal("prefsModal");
+      save();
+    }
+    function getNextDate(a,base) {
+      if (a.month === "paid-through-2031") return null;
+      if (!a.day) return null;
+      const dateFor = (year,month) => new Date(year,month,Math.min(a.day,new Date(year,month+1,0).getDate()));
+      if (a.month !== "monthly") {
+        const month = Number(a.month)-1;
+        let y = base.getFullYear();
+        let d = dateFor(y,month);
+        const start = new Date(base.getFullYear(),base.getMonth(),base.getDate());
+        if (d < start) d = dateFor(y+1,month);
+        return d;
+      }
+      let d = dateFor(base.getFullYear(),base.getMonth());
+      if (d < new Date(base.getFullYear(),base.getMonth(),base.getDate())) {
+        const nextMonth = new Date(base.getFullYear(),base.getMonth()+1,1);
+        d = dateFor(nextMonth.getFullYear(),nextMonth.getMonth());
+      }
+      return d;
+    }
+    function renderAlerts() {
+      const now = new Date();
+      const active = [];
+      defaultAlerts.forEach(a => {
+        const d = getNextDate(a,now);
+        if (!d) return;
+        const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+        const paidKey = `${a.id}:${iso}`;
+        const isPaid = state.paid.includes(paidKey);
+        const start = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+        const diff = Math.round((d-start)/86400000);
+        if (!isPaid && diff >= 0 && diff <= 7) active.push({a,d,iso,paidKey,diff});
+      });
+      const paid = state.paid.map(key => {
+        const split = key.lastIndexOf(":");
+        const a = defaultAlerts.find(item => item.id === key.slice(0,split));
+        const d = new Date(key.slice(split+1)+"T12:00:00");
+        return a && !Number.isNaN(d.getTime()) ? {a,d,paidKey:key} : null;
+      }).filter(Boolean).sort((a,b)=>b.d-a.d);
+      document.getElementById("alertCount").textContent = `${active.length} active`;
+      document.getElementById("archiveCount").textContent = `${paid.length} paid`;
+      document.getElementById("alertList").innerHTML = active.length ? active.map(x =>
+        `<div class="alert-row"><div><div class="list-name">${escapeHtml(x.a.name)}</div><div class="list-sub">${x.a.amount?money(x.a.amount):"Amount pending"} · ${x.d.toLocaleDateString("en-IN",{day:"numeric",month:"short"})} · D-${Math.max(0,x.diff)}</div></div><button class="paid-btn" data-paid="${x.paidKey}">Mark Paid</button></div>`
+      ).join("") : `<div class="empty">No bills due within D-7</div>`;
+      document.getElementById("paidArchive").innerHTML = paid.length ? paid.map(x =>
+        `<div class="alert-row paid"><div><div class="list-name">${escapeHtml(x.a.name)}</div><div class="list-sub">${x.a.amount?money(x.a.amount):"Amount pending"} · paid ${x.d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</div></div><span class="badge good">Paid</span></div>`
+      ).join("") : `<div class="empty">Paid bills appear here</div>`;
+      document.querySelectorAll("[data-paid]").forEach(b => b.addEventListener("click", () => {
+        state.paid.push(b.dataset.paid); save();
+      }));
+    }
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href=url;a.download="cardpulse-inr-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+    function importData(e) {
+      const file=e.target.files[0]; if(!file)return;
+      const reader=new FileReader();
+      reader.onload=()=>{try{const parsed=JSON.parse(reader.result);if(!Array.isArray(parsed.expenses)||!Array.isArray(parsed.paid))throw new Error("Invalid backup");const defaults=createDefault();state={...defaults,...parsed,prefs:{...defaults.prefs,...parsed.prefs,categoryCaps:{...defaults.prefs.categoryCaps,...parsed.prefs?.categoryCaps}}};save();closeModal("prefsModal");}catch(err){alert("Could not import this JSON: "+err.message);}};
+      reader.readAsText(file);e.target.value="";
+    }
+    function escapeHtml(v) { const d=document.createElement("div");d.textContent=v;return d.innerHTML; }
+    function renderAll() { renderAdvisor();renderCards();renderTracker();renderAlerts(); }
+    init();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(console.error));
+    }
+  </script>
+</body>
+</html>
